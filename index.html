@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Component Organizer & Pinout Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tech: {
+                            dark: '#0f172a',    /* Slate 900 */
+                            panel: '#1e293b',   /* Slate 800 */
+                            card: '#334155',    /* Slate 700 */
+                            accent: '#10b981',  /* Emerald 500 */
+                            warn: '#f59e0b',    /* Amber 500 */
+                            danger: '#ef4444'   /* Red 500 */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for tech aesthetics */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body class="bg-tech-dark text-slate-100 font-sans antialiased" x-data="appComponent()">
+
+    <div class="flex h-screen overflow-hidden flex-col md:flex-row">
+        
+        <aside class="w-full md:w-64 bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col justify-between shrink-0">
+            <div>
+                <div class="p-5 border-b border-slate-800 flex items-center space-x-3">
+                    <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-lg border border-emerald-500/30">
+                        <i class="fa-solid fa-microchip text-xl animate-pulse"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-md tracking-wider text-white uppercase">PinoutHub</h1>
+                        <p class="text-xs text-slate-400">Component Organizer</p>
+                    </div>
+                </div>
+                
+                <nav class="p-4 space-y-1.5">
+                    <button @click="activeTab = 'dashboard'" :class="activeTab === 'dashboard' ? 'bg-emerald-600/20 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-r-lg transition duration-200 text-left text-sm font-medium">
+                        <i class="fa-solid fa-chart-pie w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button @click="activeTab = 'library'" :class="activeTab === 'library' ? 'bg-emerald-600/20 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-r-lg transition duration-200 text-left text-sm font-medium">
+                        <i class="fa-solid fa-boxes-stacked w-5"></i>
+                        <span>Pustaka Komponen</span>
+                    </button>
+                    <button @click="openAddForm()" :class="activeTab === 'form' ? 'bg-emerald-600/20 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-r-lg transition duration-200 text-left text-sm font-medium">
+                        <i class="fa-solid fa-circle-plus w-5"></i>
+                        <span>Tambah Komponen</span>
+                    </button>
+                    <button @click="activeTab = 'data'" :class="activeTab === 'data' ? 'bg-emerald-600/20 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-r-lg transition duration-200 text-left text-sm font-medium">
+                        <i class="fa-solid fa-database w-5"></i>
+                        <span>Ekspor / Impor Data</span>
+                    </button>
+                </nav>
+            </div>
+            
+            <div class="p-4 border-t border-slate-800 bg-slate-950/50 text-xs flex items-center justify-between text-slate-400">
+                <span class="flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span> Local Database
+                </span>
+                <span>v1.0.0</span>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-y-auto bg-tech-dark">
+            
+            <header class="bg-slate-900/50 backdrop-blur border-b border-slate-800 px-6 py-4 flex justify-between items-center shrink-0">
+                <h2 class="text-xl font-semibold text-white capitalize tracking-wide" x-text="activeTab === 'library' ? 'Pustaka Komponen' : activeTab === 'data' ? 'Manajemen Data' : activeTab === 'form' ? (isEditing ? 'Edit Komponen' : 'Tambah Komponen Baru') : 'Dashboard Analisis'"></h2>
+                <div class="text-xs text-slate-400 bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-700/50">
+                    <i class="fa-regular fa-calendar mr-1"></i> <span x-text="new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })"></span>
+                </div>
+            </header>
+
+            <div class="p-6 space-y-6 flex-1">
+                
+                <div x-show="activeTab === 'dashboard'" class="space-y-6 transition duration-300">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div class="bg-slate-800 p-5 rounded-xl border border-slate-700/50 relative overflow-hidden group hover:border-emerald-500/40 transition duration-300">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-7xl font-bold group-hover:scale-110 transition duration-300"><i class="fa-solid fa-microchip"></i></div>
+                            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Komponen</p>
+                            <h3 class="text-3xl font-bold text-white mt-2" x-text="components.length">0</h3>
+                            <div class="text-xs text-emerald-400 mt-2"><i class="fa-solid fa-circle-check"></i> Tersimpan di local storage</div>
+                        </div>
+                        <div class="bg-slate-800 p-5 rounded-xl border border-slate-700/50 relative overflow-hidden group hover:border-blue-500/40 transition duration-300">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-7xl font-bold group-hover:scale-110 transition duration-300"><i class="fa-solid fa-tags"></i></div>
+                            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Kategori</p>
+                            <h3 class="text-3xl font-bold text-white mt-2" x-text="countCategories()">0</h3>
+                            <div class="text-xs text-blue-400 mt-2"><i class="fa-solid fa-layer-group"></i> Klasifikasi inventaris</div>
+                        </div>
+                        <div class="bg-slate-800 p-5 rounded-xl border border-slate-700/50 relative overflow-hidden group hover:border-amber-500/40 transition duration-300" :class="countLowStock() > 0 ? 'border-amber-500/30 bg-amber-950/10' : ''">
+                            <div class="absolute -right-4 -bottom-4 text-slate-700/20 text-7xl font-bold group-hover:scale-110 transition duration-300"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Stok Menipis / Habis</p>
+                            <h3 class="text-3xl font-bold mt-2" :class="countLowStock() > 0 ? 'text-amber-400' : 'text-slate-300'" x-text="countLowStock()">0</h3>
+                            <div class="text-xs mt-2" :class="countLowStock() > 0 ? 'text-amber-400 animate-pulse' : 'text-slate-400'"><i class="fa-solid fa-circle-exclamation"></i> Perlu restock ulang</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                            <h4 class="text-md font-semibold text-white mb-4 flex items-center justify-between">
+                                <span class="flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Alert Stok Kritis</span>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700" x-text="`${countLowStock()} Komponen`"></span>
+                            </h4>
+                            <div class="divide-y divide-slate-800 max-h-64 overflow-y-auto pr-1">
+                                <template x-for="item in components.filter(c => Number(c.stock) <= Number(c.minStock))" :key="item.id">
+                                    <div class="py-3 flex justify-between items-center hover:bg-slate-800/20 px-2 rounded-lg transition">
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-200" x-text="item.name"></p>
+                                            <p class="text-xs text-slate-500" x-text="`Lokasi: ${item.location}`"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-xs font-mono px-2 py-1 rounded" :class="Number(item.stock) === 0 ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'" x-text="`Stok: ${item.stock} / Min: ${item.minStock}`"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="countLowStock() === 0">
+                                    <div class="text-center py-8 text-slate-500 text-sm">
+                                        <i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-2 block"></i>
+                                        Semua stok komponen aman dan terpenuhi.
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-md font-semibold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-bolt text-emerald-400"></i> Pintasan & Sistem</h4>
+                                <p class="text-xs text-slate-400 leading-relaxed mb-4">Gunakan platform ini untuk melacak konfigurasi pinout IC, mikrokontroler, dan modul sensor secara real-time saat Anda melakukan perakitan prototipe elektronik.</p>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button @click="openAddForm()" class="p-3 bg-slate-800 rounded-lg text-left border border-slate-700 hover:border-emerald-500/50 transition">
+                                        <i class="fa-solid fa-plus text-emerald-400 block mb-1 text-sm"></i>
+                                        <span class="text-xs font-semibold text-white block">Add Item</span>
+                                        <span class="text-[10px] text-slate-500">Input komponen baru</span>
+                                    </button>
+                                    <button @click="activeTab = 'library'" class="p-3 bg-slate-800 rounded-lg text-left border border-slate-700 hover:border-emerald-500/50 transition">
+                                        <i class="fa-solid fa-magnifying-glass text-blue-400 block mb-1 text-sm"></i>
+                                        <span class="text-xs font-semibold text-white block">Search Item</span>
+                                        <span class="text-[10px] text-slate-500">Cari & lihat pinout</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-500">
+                                <span>Penyimpanan Terpakai:</span>
+                                <span class="font-mono text-slate-400" x-text="getStorageSize()">0 KB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="activeTab === 'library'" class="space-y-4 transition duration-300">
+                    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <div class="relative w-full md:w-72">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                            <input type="text" x-model="searchQuery" placeholder="Cari nama atau deskripsi..." class="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                            <select x-model="filterCategory" class="bg-slate-800 border border-slate-700 rounded-lg text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+                                <option value="All">Semua Kategori</option>
+                                <template x-for="cat in getUniqueCategories()" :key="cat">
+                                    <option :value="cat" x-text="cat"></option>
+                                </template>
+                            </select>
+                            
+                            <select x-model="filterStock" class="bg-slate-800 border border-slate-700 rounded-lg text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+                                <option value="All">Semua Status Stok</option>
+                                <option value="Safe">Stok Aman</option>
+                                <option value="Low">Stok Menipis / Kritis</option>
+                                <option value="Empty">Stok Habis (0)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <template x-for="item in filteredComponents()" :key="item.id">
+                            <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5 hover:border-slate-600 transition flex flex-col justify-between group relative">
+                                <div>
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-[10px] tracking-wide uppercase px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 font-semibold text-emerald-400" x-text="item.category"></span>
+                                        <span class="text-[11px] px-2 py-0.5 rounded font-medium" 
+                                              :class="Number(item.stock) === 0 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : (Number(item.stock) <= Number(item.minStock) ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30')"
+                                              x-text="`Stok: ${item.stock}`">
+                                        </span>
+                                    </div>
+                                    <h4 class="text-base font-bold text-white mb-1 group-hover:text-emerald-400 transition" x-text="item.name"></h4>
+                                    <p class="text-xs text-slate-400 line-clamp-2 mb-3" x-text="item.notes || 'Tidak ada deskripsi tambahan.'"></p>
+                                    
+                                    <div class="text-xs text-slate-500 flex items-center gap-1.5 mb-4 bg-slate-900/40 p-2 rounded border border-slate-800/40 w-fit">
+                                        <i class="fa-solid fa-map-pin text-rose-400"></i>
+                                        <span x-text="`Lokasi: ${item.location}`"></span>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-slate-700/40 pt-3 mt-2 flex items-center justify-between">
+                                    <button @click="showPinoutDetail(item)" class="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-md border border-emerald-500/30 transition font-medium">
+                                        <i class="fa-solid fa-microchip"></i> Lihat Pinout
+                                    </button>
+                                    <div class="flex gap-1">
+                                        <button @click="editComponent(item)" class="p-1.5 text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-700 rounded border border-slate-700/30 transition" title="Edit Data">
+                                            <i class="fa-solid fa-pen text-xs"></i>
+                                        </button>
+                                        <button @click="deleteComponent(item.id)" class="p-1.5 text-rose-400 hover:text-white bg-slate-900/50 hover:bg-rose-600 rounded border border-slate-700/30 transition" title="Hapus">
+                                            <i class="fa-solid fa-trash text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <template x-if="filteredComponents().length === 0">
+                        <div class="text-center py-16 bg-slate-900/40 border border-dashed border-slate-800 rounded-xl">
+                            <i class="fa-solid fa-cubes text-slate-600 text-4xl mb-3 block"></i>
+                            <p class="text-slate-400 text-sm font-medium">Tidak ada komponen ditemukan</p>
+                            <p class="text-slate-600 text-xs mt-1">Coba sesuaikan kata kunci pencarian atau filter filter Anda.</p>
+                        </div>
+                    </template>
+                </div>
+
+                <div x-show="activeTab === 'form'" class="bg-slate-900 border border-slate-800 rounded-xl p-6 transition duration-300 max-w-4xl mx-auto">
+                    <form @submit.prevent="saveComponent" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Nama Komponen *</label>
+                                <input type="text" x-model="newComponent.name" required placeholder="Misal: ESP32 NodeMCU, IC 74HC595" class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Kategori *</label>
+                                <input type="text" x-model="newComponent.category" required placeholder="Misal: Mikrokontroler, IC, Sensor, Pasif" list="category-suggestions" class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition">
+                                <datalist id="category-suggestions">
+                                    <option value="Mikrokontroler">
+                                    <option value="IC (Integrated Circuit)">
+                                    <option value="Sensor">
+                                    <option value="Pasif (Resistor/Kapasitor)">
+                                    <option value="Display Module">
+                                    <option value="Power Supply">
+                                </datalist>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Jumlah Stok *</label>
+                                <input type="number" min="0" x-model.number="newComponent.stock" required class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Batas Stok Minimum *</label>
+                                <input type="number" min="0" x-model.number="newComponent.minStock" required class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition font-mono">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Lokasi Penyimpanan *</label>
+                                <input type="text" x-model="newComponent.location" required placeholder="Misal: Laci A1, Kotak Biru B" class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Catatan / Deskripsi Ringkas</label>
+                                <textarea x-model="newComponent.notes" rows="2" placeholder="Informasi tambahan, spesifikasi voltase, atau fungsi utama..." class="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-800 pt-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h5 class="text-sm font-semibold text-white">Konfigurasi Data Pinout</h5>
+                                    <p class="text-xs text-slate-500">Definisikan nomor kaki, nama pin, beserta perannya.</p>
+                                </div>
+                                <button type="button" @click="addPinRow()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-md border border-slate-700 text-xs flex items-center gap-1 transition">
+                                    <i class="fa-solid fa-plus"></i> Tambah Baris Pin
+                                </button>
+                            </div>
+
+                            <div class="space-y-2 max-h-72 overflow-y-auto pr-2">
+                                <template x-for="(pin, index) in pinoutInputs" :key="index">
+                                    <div class="grid grid-cols-12 gap-2 bg-slate-850 p-2 rounded-lg border border-slate-800 items-center">
+                                        <div class="col-span-2">
+                                            <input type="text" x-model="pin.pinNumber" placeholder="No" class="w-full px-2 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-center text-slate-200 focus:outline-none focus:border-emerald-500 font-mono">
+                                        </div>
+                                        <div class="col-span-4">
+                                            <input type="text" x-model="pin.pinName" placeholder="Nama Pin (GND, VCC, D13)" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+                                        </div>
+                                        <div class="col-span-5">
+                                            <input type="text" x-model="pin.function" placeholder="Fungsi (Power, I/O, ADC, PWM)" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+                                        </div>
+                                        <div class="col-span-1 text-center">
+                                            <button type="button" @click="removePinRow(index)" class="text-rose-400 hover:text-rose-600 transition p-1">
+                                                <i class="fa-solid fa-trash-can text-sm"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="pinoutInputs.length === 0">
+                                    <p class="text-xs text-center py-4 text-slate-500 italic">Belum ada baris pinout. Klik 'Tambah Baris Pin' di atas.</p>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-800 pt-4 flex justify-end gap-3">
+                            <button type="button" @click="activeTab = 'library'" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium transition text-slate-300">
+                                Batal
+                            </button>
+                            <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-semibold text-white shadow-lg shadow-emerald-950/20 transition">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Komponen
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div x-show="activeTab === 'data'" class="bg-slate-900 border border-slate-800 rounded-xl p-6 transition duration-300 max-w-2xl mx-auto space-y-6">
+                    <div>
+                        <h4 class="text-base font-semibold text-white mb-1">Persistensi Data Cadangan</h4>
+                        <p class="text-xs text-slate-400 leading-relaxed">Kelola siklus data internal aplikasi Anda. Anda dapat mengamankan data ke dalam format berkas eksternal JSON ataupun memuat ulang pengaturan bawaan standard database.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-800 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                            <div>
+                                <div class="text-emerald-400 text-lg mb-2"><i class="fa-solid fa-file-export"></i></div>
+                                <h5 class="text-sm font-semibold text-white mb-1">Ekspor Data Lokal</h5>
+                                <p class="text-[11px] text-slate-400 leading-normal mb-4">Unduh salinan cadangan (*.json) berisi seluruh data komponen inventaris dan pinout aktif Anda.</p>
+                            </div>
+                            <button @click="exportData()" class="w-full text-center py-2 bg-slate-900 hover:bg-emerald-600 hover:text-white text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-medium transition">
+                                Download JSON Backup
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-slate-800 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                            <div>
+                                <div class="text-blue-400 text-lg mb-2"><i class="fa-solid fa-file-import"></i></div>
+                                <h5 class="text-sm font-semibold text-white mb-1">Impor Berkas JSON</h5>
+                                <p class="text-[11px] text-slate-400 leading-normal mb-4">Unggah kembali data cadangan JSON yang telah Anda miliki untuk melakukan restorasi database.</p>
+                            </div>
+                            <label class="w-full text-center py-2 bg-slate-900 hover:bg-blue-600 hover:text-white text-blue-400 border border-blue-500/20 rounded-lg text-xs font-medium transition cursor-pointer block">
+                                Upload File JSON
+                                <input type="file" accept=".json" @change="importData($event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h5 class="text-xs font-semibold text-amber-400 uppercase tracking-wider">Perbaikan & Data Contoh</h5>
+                            <p class="text-[11px] text-slate-500">Gunakan opsi ini jika data kosong atau ingin mereset ke data demo laboratorium elektronik default.</p>
+                        </div>
+                        <button @click="loadSeedData(true)" class="px-4 py-2 bg-amber-600/10 hover:bg-amber-600 text-amber-400 hover:text-white border border-amber-500/20 text-xs font-semibold rounded-lg transition">
+                            <i class="fa-solid fa-layer-group mr-1"></i> Isi Data Contoh Demo
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div x-show="showDetailModal" x-transition.opacity class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
+        <div @click.away="showDetailModal = false" class="bg-slate-900 border border-slate-800 w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]" x-transition.scale>
+            
+            <div class="p-5 border-b border-slate-800 bg-slate-950/50 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg border border-emerald-500/20">
+                        <i class="fa-solid fa-circle-info text-md"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white" x-text="detailComponent.name">Detail Komponen</h3>
+                        <p class="text-xs text-slate-400" x-text="`Kategori: ${detailComponent.category} | Lokasi: ${detailComponent.location}`"></p>
+                    </div>
+                </div>
+                <button @click="showDetailModal = false" class="text-slate-400 hover:text-white bg-slate-800 p-1.5 rounded-lg border border-slate-700/50 transition">
+                    <i class="fa-solid fa-xmark text-md px-1"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-tech-dark">
+                <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700/30 text-xs text-slate-300 leading-relaxed">
+                    <span class="font-bold text-white block mb-0.5"><i class="fa-regular fa-comment-dots text-emerald-400 mr-1"></i> Deskripsi/Catatan Lab:</span>
+                    <span x-text="detailComponent.notes || 'Tidak ada catatan deskripsi khusus untuk komponen elektronik ini.'"></span>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest text-center mb-6"><i class="fa-solid fa-microchip text-emerald-400 mr-1"></i> Skematik & Visualisasi Pinout Chip</h4>
+                    
+                    <template x-if="isICLayout(detailComponent.category)">
+                        <div class="flex justify-center items-center py-4 px-2">
+                            <div class="bg-slate-950 border-2 border-slate-700 rounded-xl p-4 relative min-w-[280px] sm:min-w-[400px] flex justify-between shadow-2xl">
+                                <div class="absolute left-1/2 -top-1 -translate-x-1/2 w-8 h-3 bg-slate-900 border-b border-x border-slate-700 rounded-b-md"></div>
+                                
+                                <div class="flex flex-col space-y-3 w-[46%]">
+                                    <template x-for="pin in getICLeftPins(detailComponent.pinouts)" :key="pin.pinNumber">
+                                        <div class="flex items-center space-x-2 bg-slate-900/80 p-1.5 rounded border border-slate-800">
+                                            <div class="w-6 py-0.5 text-[10px] font-mono font-bold bg-slate-700 text-slate-100 rounded text-center shrink-0 shadow" x-text="pin.pinNumber"></div>
+                                            <div class="overflow-hidden truncate">
+                                                <div class="text-xs font-bold text-emerald-400 truncate" x-text="pin.pinName"></div>
+                                                <div class="text-[9px] text-slate-500 truncate" x-text="pin.function"></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
+                                    <div class="rotate-90 text-[10px] uppercase font-mono tracking-widest text-slate-700 font-bold whitespace-nowrap" x-text="detailComponent.name"></div>
+                                </div>
+
+                                <div class="flex flex-col space-y-3 w-[46%] text-right">
+                                    <template x-for="pin in getICRightPins(detailComponent.pinouts)" :key="pin.pinNumber">
+                                        <div class="flex items-center justify-end space-x-2 bg-slate-900/80 p-1.5 rounded border border-slate-800">
+                                            <div class="overflow-hidden truncate">
+                                                <div class="text-xs font-bold text-amber-400 truncate" x-text="pin.pinName"></div>
+                                                <div class="text-[9px] text-slate-500 truncate" x-text="pin.function"></div>
+                                            </div>
+                                            <div class="w-6 py-0.5 text-[10px] font-mono font-bold bg-slate-700 text-slate-100 rounded text-center shrink-0 shadow" x-text="pin.pinNumber"></div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="!isICLayout(detailComponent.category)">
+                        <div class="flex flex-col items-center py-2">
+                            <div class="bg-slate-950 border border-slate-700 rounded-lg p-3 flex gap-3 justify-center items-center w-full max-w-md shadow-xl mb-6">
+                                <template x-for="pin in detailComponent.pinouts" :key="pin.pinNumber">
+                                    <div class="flex flex-col items-center">
+                                        <div class="text-[10px] font-mono font-bold bg-slate-800 text-emerald-400 border border-slate-700 px-2 py-1 rounded shadow" x-text="pin.pinName"></div>
+                                        <div class="w-1 h-3 bg-slate-600 my-1"></div>
+                                        <div class="text-[9px] font-mono text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded" x-text="pin.pinNumber"></div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="mt-4">
+                        <h5 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-list-check mr-1 text-slate-500"></i> Tabel Deskripsi Fungsi Pinout</h5>
+                        <div class="overflow-x-auto rounded-lg border border-slate-800 shadow">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                        <th class="p-3 font-medium w-20">No Pin</th>
+                                        <th class="p-3 font-medium w-40">Nama Pin</th>
+                                        <th class="p-3 font-medium">Deskripsi Peran & Fungsi Utama</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800 bg-slate-900/50">
+                                    <template x-for="pin in detailComponent.pinouts" :key="pin.pinNumber">
+                                        <tr class="hover:bg-slate-800/30 transition">
+                                            <td class="p-3 font-mono font-bold text-slate-400" x-text="pin.pinNumber"></td>
+                                            <td class="p-3 font-mono font-semibold text-emerald-400" x-text="pin.pinName"></td>
+                                            <td class="p-3 text-slate-300" x-text="pin.function || '-'"></td>
+                                        </tr>
+                                    </template>
+                                    <template x-if="!detailComponent.pinouts || detailComponent.pinouts.length === 0">
+                                        <tr>
+                                            <td colspan="3" class="p-4 text-center text-slate-500 italic">Data konfigurasi pinout belum dimasukkan.</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/50 flex justify-end">
+                <button @click="showDetailModal = false" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg text-xs transition">
+                    Tutup Skematik
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function appComponent() {
+            return {
+                // UI States
+                activeTab: 'dashboard',
+                searchQuery: '',
+                filterCategory: 'All',
+                filterStock: 'All',
+                showDetailModal: false,
+                isEditing: false,
+                editId: null,
+
+                // Core Data Structures
+                components: [],
+                detailComponent: {},
+                
+                // Form Fields Management
+                newComponent: {
+                    name: '',
+                    category: '',
+                    stock: 0,
+                    minStock: 0,
+                    location: '',
+                    notes: ''
+                },
+                pinoutInputs: [],
+
+                // Initialization Lifecycle
+                init() {
+                    const localData = localStorage.getItem('component_organizer_data');
+                    if (localData) {
+                        try {
+                            this.components = JSON.parse(localData);
+                        } catch (e) {
+                            console.error("Gagal membaca LocalStorage data, loading seed data...", e);
+                            this.loadSeedData(false);
+                        }
+                    } else {
+                        this.loadSeedData(false);
+                    }
+                },
+
+                // Seed Data Factory
+                loadSeedData(forced = false) {
+                    if (!forced && this.components.length > 0) return;
+
+                    const seed = [
+                        {
+                            id: 'seed-1',
+                            name: 'Arduino Nano V3',
+                            category: 'Mikrokontroler',
+                            stock: 12,
+                            minStock: 3,
+                            location: 'Laci Elektronik A1',
+                            notes: 'Mikrokontroler berbasis ATmega328P. Tegangan operasi 5V, interface Mini-USB.',
+                            pinouts: [
+                                { pinNumber: '1', pinName: 'D1/TX', function: 'Digital I/O / Serial Transmit' },
+                                { pinNumber: '2', pinName: 'D0/RX', function: 'Digital I/O / Serial Receive' },
+                                { pinNumber: '3', pinName: 'RST', function: 'Reset Pin (Active Low)' },
+                                { pinNumber: '4', pinName: 'GND', function: 'Ground System Power' },
+                                { pinNumber: '5', pinName: 'D2', function: 'Digital I/O / External Interrupt 0' },
+                                { pinNumber: '6', pinName: 'D3', function: 'Digital I/O / PWM Output' },
+                                { pinNumber: '7', pinName: 'D4', function: 'Digital I/O' },
+                                { pinNumber: '8', pinName: 'D5', function: 'Digital I/O / PWM Output' },
+                                { pinNumber: '27', pinName: '5V', function: 'Regulated 5V Output / Input Power' },
+                                { pinNumber: '28', pinName: 'RST', function: 'Reset Pin' },
+                                { pinNumber: '29', pinName: 'GND', function: 'Ground System Power' },
+                                { pinNumber: '30', pinName: 'VIN', function: 'Unregulated Input Voltage (7-12V)' }
+                            ]
+                        },
+                        {
+                            id: 'seed-2',
+                            name: 'IC NE555 Timer',
+                            category: 'IC (Integrated Circuit)',
+                            stock: 2,
+                            minStock: 5,
+                            location: 'Kotak Transparan B2',
+                            notes: 'IC Pewaktu/Oscillator standard berkaki 8 DIP. Banyak digunakan untuk pembangkit pulsa PWM.',
+                            pinouts: [
+                                { pinNumber: '1', pinName: 'GND', function: 'Ground reference voltage' },
+                                { pinNumber: '2', pinName: 'TRIG', function: 'Trigger pin starts timing cycle' },
+                                { pinNumber: '3', pinName: 'OUT', function: 'Timer output logic pulse' },
+                                { pinNumber: '4', pinName: 'RESET', function: 'Interval reset (Active Low)' },
+                                { pinNumber: '5', pinName: 'CONT', function: 'Control voltage divider access' },
+                                { pinNumber: '6', pinName: 'THRES', function: 'Threshold end timing comparator' },
+                                { pinNumber: '7', pinName: 'DISCH', function: 'Discharge capacitor open collector' },
+                                { pinNumber: '8', pinName: 'VCC', function: 'Positive supply voltage (4.5V - 16V)' }
+                            ]
+                        },
+                        {
+                            id: 'seed-3',
+                            name: 'Sensor Ultrasonik HC-SR04',
+                            category: 'Sensor',
+                            stock: 0,
+                            minStock: 2,
+                            location: 'Laci Sensor S1',
+                            notes: 'Modul sensor pengukur jarak ultrasonik non-contact 2cm s.d 400cm.',
+                            pinouts: [
+                                { pinNumber: '1', pinName: 'VCC', function: 'Power Supply +5V DC' },
+                                { pinNumber: '2', pinName: 'TRIG', function: 'Pulse Trigger Input Header' },
+                                { pinNumber: '3', pinName: 'ECHO', function: 'Pulse Echo Output Header' },
+                                { pinNumber: '4', pinName: 'GND', function: 'System Ground' }
+                            ]
+                        }
+                    ];
+
+                    this.components = seed;
+                    this.persistData();
+                    if (forced) alert("Data contoh laboratorium berhasil dimuat ke database lokal!");
+                },
+
+                // Persist Memory Data Helper
+                persistData() {
+                    localStorage.setItem('component_organizer_data', JSON.stringify(this.components));
+                },
+
+                // Metric Calculations
+                countCategories() {
+                    return new Set(this.components.map(c => c.category.trim().toLowerCase())).size;
+                },
+
+                countLowStock() {
+                    return this.components.filter(c => Number(c.stock) <= Number(c.minStock)).length;
+                },
+
+                getUniqueCategories() {
+                    return [...new Set(this.components.map(c => c.category))];
+                },
+
+                getStorageSize() {
+                    const stringData = JSON.stringify(this.components);
+                    return (stringData.length / 1024).toFixed(2) + " KB";
+                },
+
+                // Advanced Live Filter Logic
+                filteredComponents() {
+                    return this.components.filter(item => {
+                        // Search filter
+                        const matchesSearch = item.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || 
+                                              item.notes.toLowerCase().includes(this.searchQuery.toLowerCase());
+                        
+                        // Category filter
+                        const matchesCategory = this.filterCategory === 'All' || item.category === this.filterCategory;
+                        
+                        // Stock status filter
+                        let matchesStock = true;
+                        if (this.filterStock === 'Safe') {
+                            matchesStock = Number(item.stock) > Number(item.minStock);
+                        } else if (this.filterStock === 'Low') {
+                            matchesStock = Number(item.stock) <= Number(item.minStock) && Number(item.stock) > 0;
+                        } else if (this.filterStock === 'Empty') {
+                            matchesStock = Number(item.stock) === 0;
+                        }
+
+                        return matchesSearch && matchesCategory && matchesStock;
+                    });
+                },
+
+                // Dynamic Form Operations
+                openAddForm() {
+                    this.isEditing = false;
+                    this.editId = null;
+                    this.newComponent = { name: '', category: '', stock: 10, minStock: 2, location: '', notes: '' };
+                    this.pinoutInputs = [
+                        { pinNumber: '1', pinName: '', function: '' }
+                    ];
+                    this.activeTab = 'form';
+                },
+
+                addPinRow() {
+                    const nextNum = this.pinoutInputs.length + 1;
+                    this.pinoutInputs.push({ pinNumber: nextNum.toString(), pinName: '', function: '' });
+                },
+
+                removePinRow(index) {
+                    this.pinoutInputs.splice(index, 1);
+                },
+
+                saveComponent() {
+                    // Deep copy array values
+                    const pinoutData = JSON.parse(JSON.stringify(this.pinoutInputs));
+                    
+                    if (this.isEditing) {
+                        // Update flow
+                        const index = this.components.findIndex(c => c.id === this.editId);
+                        if (index !== -1) {
+                            this.components[index] = {
+                                ...this.components[index],
+                                ...this.newComponent,
+                                pinouts: pinoutData
+                            };
+                        }
+                    } else {
+                        // Create unique entry
+                        const newId = 'comp-' + Date.now();
+                        this.components.push({
+                            id: newId,
+                            ...this.newComponent,
+                            pinouts: pinoutData
+                        });
+                    }
+
+                    this.persistData();
+                    this.activeTab = 'library';
+                    alert(this.isEditing ? "Komponen berhasil diperbarui!" : "Komponen baru berhasil ditambahkan!");
+                },
+
+                editComponent(item) {
+                    this.isEditing = true;
+                    this.editId = item.id;
+                    this.newComponent = {
+                        name: item.name,
+                        category: item.category,
+                        stock: item.stock,
+                        minStock: item.minStock,
+                        location: item.location,
+                        notes: item.notes
+                    };
+                    this.pinoutInputs = item.pinouts ? JSON.parse(JSON.stringify(item.pinouts)) : [];
+                    this.activeTab = 'form';
+                },
+
+                deleteComponent(id) {
+                    if (confirm("Apakah Anda yakin ingin menghapus komponen elektronik ini dari database?")) {
+                        this.components = this.components.filter(c => c.id !== id);
+                        this.persistData();
+                    }
+                },
+
+                // Interactive Pinout Engine Visualizer Helper
+                showPinoutDetail(item) {
+                    this.detailComponent = item;
+                    this.showDetailModal = true;
+                },
+
+                isICLayout(category) {
+                    if (!category) return false;
+                    const cat = category.toLowerCase();
+                    return cat.includes('ic') || cat.includes('integrated') || cat.includes('mikro') || cat.includes('processor');
+                },
+
+                getICLeftPins(pinouts) {
+                    if (!pinouts) return [];
+                    // Sort by numerical pin values first
+                    const sorted = [...pinouts].sort((a, b) => parseInt(a.pinNumber) - parseInt(b.pinNumber));
+                    // Half array to left column
+                    const half = Math.ceil(sorted.length / 2);
+                    return sorted.slice(0, half);
+                },
+
+                getICRightPins(pinouts) {
+                    if (!pinouts) return [];
+                    const sorted = [...pinouts].sort((a, b) => parseInt(a.pinNumber) - parseInt(b.pinNumber));
+                    const half = Math.ceil(sorted.length / 2);
+                    // Right pins usually visually read inverted top-down or bottom-up, let's reverse for conventional anti-clockwise alignment
+                    return sorted.slice(half).reverse();
+                },
+
+                // JSON Backup I/O System
+                exportData() {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.components, null, 4));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", `PinoutHub_Backup_${new Date().toISOString().slice(0,10)}.json`);
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+                },
+
+                importData(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const importedJson = JSON.parse(e.target.result);
+                            if (Array.isArray(importedJson)) {
+                                this.components = importedJson;
+                                this.persistData();
+                                alert("Database komponen & pinout berhasil direstorasi dari berkas JSON!");
+                                this.activeTab = 'library';
+                            } else {
+                                alert("Format JSON salah: Isi data harus berupa array dari komponen.");
+                            }
+                        } catch (err) {
+                            alert("Gagal membaca file JSON. Pastikan struktur file valid.");
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
